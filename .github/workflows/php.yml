@@ -25,7 +25,7 @@ concurrency:
 env:
   package-name: devcontainers/php
   registry: ghcr.io
-  default-php-version: 8
+  default-php-version: 8.5
 
 jobs:
   docker-run:
@@ -35,7 +35,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        php-version: [8, 8.4, 8.5, 8.6]
+        php-version: [8.4, 8.5]
   
     permissions:
       contents: read
@@ -67,6 +67,37 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Set environment variables for build args
+        id: set_env
+        run: |
+          _packagistVersion() {
+              local package=$1
+              local withRC=$2
+              local version
+              withRC=${withRC:-false}
+              if [[ "$withRC" == "true" ]]; then
+                  version=$(curl -fsSL "https://repo.packagist.org/p2/$package.json" | jq -r ".packages.[\"$package\"] | .[0].version")
+              else
+                  version=$(curl -fsSL "https://repo.packagist.org/p2/$package.json" | jq -r ".packages.[\"$package\"] | map(select(.version | contains(\"RC\") | not)) | .[0].version")
+              fi
+              # remove any leading "v" from the version string
+              version="${version#v}"
+              echo "$version"
+          }
+
+          pieVersion=$(gh api repos/php/pie/releases/latest --jq '.tag_name')
+          pieDigest=$(gh api repos/php/pie/releases/latest --jq '.assets | map(select(.name=="pie.phar")) | .[0].digest')
+          pieDigest="${pieDigest#sha256:}"
+
+          echo "pieDigest=${pieDigest}" | tee -a $GITHUB_OUTPUT
+          echo "pieVersion=${pieVersion}" | tee -a $GITHUB_OUTPUT
+          echo "ApcuVersion=$(_packagistVersion apcu/apcu)" | tee -a $GITHUB_OUTPUT
+          echo "IgbinaryVersion=$(_packagistVersion igbinary/igbinary true)" | tee -a $GITHUB_OUTPUT
+          echo "MemcachedVersion=$(_packagistVersion php-memcached/php-memcached)" | tee -a $GITHUB_OUTPUT
+          echo "RedisVersion=$(_packagistVersion phpredis/phpredis)" | tee -a $GITHUB_OUTPUT
+        env:
+          GH_TOKEN: ${{ github.token }}
+
       # Build docker
       - name: Docker build
         id: docker_build
@@ -82,6 +113,12 @@ jobs:
           platforms: 'linux/amd64'
           build-args: |
             VARIANT=${{ matrix.php-version || env.default-php-version }}
+            pieDigest=${{ steps.set_env.outputs.pieDigest }}
+            pieVersion=${{ steps.set_env.outputs.pieVersion }}
+            ApcuVersion=${{ steps.set_env.outputs.ApcuVersion }}
+            IgbinaryVersion=${{ steps.set_env.outputs.IgbinaryVersion }}
+            MemcachedVersion=${{ steps.set_env.outputs.MemcachedVersion }}
+            RedisVersion=${{ steps.set_env.outputs.RedisVersion }}
 
       - name: Image digest
         run: echo ${{ steps.docker_build.outputs.digest }}
