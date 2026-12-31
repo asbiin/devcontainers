@@ -25,7 +25,7 @@ concurrency:
 env:
   package-name: devcontainers/php
   registry: ghcr.io
-  default-php-version: 8
+  default-php-version: 8.5
 
 jobs:
   docker-run:
@@ -35,7 +35,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        php-version: [8, 8.4, 8.5]
+        php-version: [8.4, 8.5]
   
     permissions:
       contents: read
