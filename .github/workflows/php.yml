@@ -84,20 +84,19 @@ jobs:
               version="${version#v}"
               echo "$version"
           }
-          ApcuVersion=$(_packagistVersion apcu/apcu)
-          IgbinaryVersion=$(_packagistVersion igbinary/igbinary true)
-          MemcachedVersion=$(_packagistVersion php-memcached/php-memcached)
-          RedisVersion=$(_packagistVersion phpredis/phpredis)
+
           pieVersion=$(gh api repos/php/pie/releases/latest --jq '.tag_name')
           pieDigest=$(gh api repos/php/pie/releases/latest --jq '.assets | map(select(.name=="pie.phar")) | .[0].digest')
           pieDigest="${pieDigest#sha256:}"
 
           echo "pieDigest=${pieDigest}" | tee -a $GITHUB_OUTPUT
           echo "pieVersion=${pieVersion}" | tee -a $GITHUB_OUTPUT
-          echo "ApcuVersion=${ApcuVersion}" | tee -a $GITHUB_OUTPUT
-          echo "IgbinaryVersion=${IgbinaryVersion}" | tee -a $GITHUB_OUTPUT
-          echo "MemcachedVersion=${MemcachedVersion}" | tee -a $GITHUB_OUTPUT
-          echo "RedisVersion=${RedisVersion}" | tee -a $GITHUB_OUTPUT
+          echo "ApcuVersion=$(_packagistVersion apcu/apcu)" | tee -a $GITHUB_OUTPUT
+          echo "IgbinaryVersion=$(_packagistVersion igbinary/igbinary true)" | tee -a $GITHUB_OUTPUT
+          echo "MemcachedVersion=$(_packagistVersion php-memcached/php-memcached)" | tee -a $GITHUB_OUTPUT
+          echo "RedisVersion=$(_packagistVersion phpredis/phpredis)" | tee -a $GITHUB_OUTPUT
+        env:
+          GH_TOKEN: ${{ github.token }}
 
       # Build docker
       - name: Docker build
