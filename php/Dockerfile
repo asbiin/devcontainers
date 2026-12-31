@@ -26,7 +26,13 @@ ARG INSTALL_NODE="true"
 ARG NODE_VERSION="lts/*"
 RUN if [ "${INSTALL_NODE}" = "true" ]; then bash -c "source /usr/local/share/nvm/nvm.sh && nvm install ${NODE_VERSION}"; fi
 
-# [Optional] Uncomment this section to install additional OS packages.
+ARG pieVersion=1.6.4
+ARG pieDigest=16e87b4e3870dc3045690afaf0b6833dab4af23b418cebd121aedb96ffe1946d
+ARG ApcuVersion=5.2.0
+ARG IgbinaryVersion=3.2.17RC1
+ARG MemcachedVersion=3.4.0
+ARG RedisVersion=6.3.0
+
 RUN set -eux; \
     \
     savedAptMark="$(apt-mark showmanual)"; \
@@ -66,15 +72,16 @@ RUN set -eux; \
         soap \
         zip \
     ; \
-	curl --proto '=https' -fsSL https://github.com/php/pie/releases/download/1.6.4/pie.phar -o /tmp/pie.phar; \
-	echo '16e87b4e3870dc3045690afaf0b6833dab4af23b418cebd121aedb96ffe1946d /tmp/pie.phar' | sha256sum --strict --check -; \
+	curl --proto '=https' -fsSL https://github.com/php/pie/releases/download/${pieVersion}/pie.phar -o /tmp/pie.phar; \
+	echo "${pieDigest} /tmp/pie.phar" | sha256sum --strict --check -; \
     \
     php /tmp/pie.phar install --no-cache \
-        apcu/apcu:5.2.0 \
-        igbinary/igbinary:3.2.17RC1 \
-        php-memcached/php-memcached:3.4.0 \
-        phpredis/phpredis:6.3.0 \
-        --enable-redis-zstd --enable-redis-lz4 --with-liblz4=/usr \
+        apcu/apcu:${ApcuVersion} \
+        igbinary/igbinary:${IgbinaryVersion} \
+        php-memcached/php-memcached:${MemcachedVersion} \
+        --enable-memcached-igbinary \
+        phpredis/phpredis:${RedisVersion} \
+        --enable-redis-igbinary --enable-redis-zstd --enable-redis-lz4 --with-liblz4=/usr \
     ; \
     rm -f /tmp/pie.phar; \
     docker-php-ext-enable \
